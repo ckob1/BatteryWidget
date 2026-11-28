@@ -8,6 +8,9 @@ namespace environment {
 struct Reading {
     bool valid=false, stale=false;
     int value=0, icon=0;
+    int humidity=-1;        // %, weather only
+    double windKmh=-1;      // km/h, weather only
+    double apparentC=-999;  // feels-like °C, weather only
     std::wstring detail, observed;
 };
 struct Snapshot { Reading weather, air; };

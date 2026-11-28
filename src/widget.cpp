@@ -23,6 +23,7 @@ int g_lastW = -1, g_lastDpi = 0;
 SIZE g_size{};
 
 const wchar_t* kClass = L"WirelessBatteryWidget";
+static bool g_batteryIcon = false;  // show the device glyph next to the battery number
 
 int Dpi() {
     UINT d = g_taskbar ? GetDpiForWindow(g_taskbar) : 0;
@@ -233,31 +234,42 @@ std::vector<Piece> Layout(int& width,const std::vector<WidgetItem>& items,int dp
     Rgb fg{GetRValue(foreground),GetGValue(foreground),GetBValue(foreground)};
     Rgb red = light ? Rgb{ 180, 45, 50 } : Rgb{ 220, 110, 110 };
     Rgb charge = light ? Rgb{ 45, 105, 155 } : Rgb{ 125, 175, 210 };
-    if(color!=CLR_INVALID){red=fg;charge=fg;}
+    Rgb green = light ? Rgb{ 25, 135, 84 } : Rgb{ 96, 200, 130 };
+    Rgb amber = light ? Rgb{ 190, 125, 20 } : Rgb{ 230, 175, 80 };
+    if(color!=CLR_INVALID){red=fg;charge=fg;green=fg;amber=fg;}
     HFONT icons = MakeFont(px(16), FW_NORMAL, L"Segoe Fluent Icons", L"Segoe MDL2 Assets");
     HFONT bolt = MakeFont(px(11), FW_NORMAL, L"Segoe Fluent Icons", L"Segoe MDL2 Assets");
     HFONT text = typography::Font(px(13));
+    HFONT numeric = MakeFont(px(14), FW_SEMIBOLD, L"Segoe UI Variable Text", L"Segoe UI");
 
     std::vector<Piece> out;
     if (items.empty()) out.push_back({ RenderMask(std::wstring(1, kBatteryUnknown), icons), fg, 110, 0 });
     for (size_t i = 0; i < items.size(); i++) {
         const auto& it = items[i];
         int a = it.dim ? 120 : 255;
-        Rgb tc = it.low ? red : fg;
         if(it.type==WidgetType::Date){out.push_back({RenderMask(it.text,text),fg,a,i+1<items.size()?px(14):0});continue;}
-        Mask icon = it.type==WidgetType::Air ? RenderAir(it.condition,px(18)) :
-                    it.type==WidgetType::Weather ? RenderWeather(it.condition,px(20)) :
-                    it.kind == DeviceKind::Gamepad ? RenderGamepad(px(20)) :
-                    RenderMask(std::wstring(1, Glyph(it.kind, it.bluetooth)), icons);
-        out.push_back({ std::move(icon), fg, a, px(5) });
+        bool batteryLike = it.type==WidgetType::Battery;
+        Rgb tc = fg;
+        if (batteryLike && it.percent >= 0 && !it.charging && color==CLR_INVALID)
+            tc = it.percent >= 60 ? green : it.percent >= 30 ? amber : red;   // level colour
+        if (batteryLike && it.charging && color==CLR_INVALID) tc = charge;
+        if (!batteryLike && it.low) tc = red;
+        if (!batteryLike || g_batteryIcon) {  // battery shows the number only by default
+            Mask icon = it.type==WidgetType::Air ? RenderAir(it.condition,px(18)) :
+                        it.type==WidgetType::Weather ? RenderWeather(it.condition,px(20)) :
+                        it.kind == DeviceKind::Gamepad ? RenderGamepad(px(20)) :
+                        RenderMask(std::wstring(1, Glyph(it.kind, it.bluetooth)), icons);
+            out.push_back({ std::move(icon), fg, a, px(5) });
+        }
         std::wstring t = !it.text.empty() ? it.text : it.percent >= 0 ? std::to_wstring(it.percent) + L"%" : L"?";
-        out.push_back({ RenderMask(t, text), tc, a, it.charging ? px(2) : 0 });
-        if (it.charging) out.push_back({ RenderMask(std::wstring(1, kBolt), bolt), charge, a, 0 });
+        out.push_back({ RenderMask(t, batteryLike ? numeric : text), tc, a, batteryLike && it.charging ? px(2) : 0 });
+        if (it.charging && batteryLike) out.push_back({ RenderMask(std::wstring(1, kBolt), bolt), charge, a, 0 });
         out.back().gapAfter = i + 1 < items.size() ? px(14) : 0;
     }
     DeleteObject(icons);
     DeleteObject(bolt);
     DeleteObject(text);
+    DeleteObject(numeric);
 
     width = px(8) * 2;
     for (auto& p : out) width += p.m.w + p.gapAfter;
@@ -344,6 +356,7 @@ LRESULT CALLBACK WidgetProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
 }  // namespace
 
 namespace widget {
+void SetBatteryIcon(bool show){g_batteryIcon=show;}
 void SetColor(COLORREF c){g_color=c;Paint();}
 PixelImage RenderStrip(const std::vector<WidgetItem>& items,int dpi,bool light,COLORREF color){
     int w=0;auto pieces=Layout(w,items,dpi,light,color);int h=MulDiv(32,dpi,96);for(const auto&p:pieces)h=std::max(h,p.m.h+4);

@@ -396,7 +396,12 @@ void UpdateWidget() {
     if (tip.empty()) tip = L"Wedgu: "+i18n::T(L"No devices with battery info found");
     for(int index=0;index<2;++index){bool enabled=index==0?g_config.showWeather:(g_config.showAir&&!g_config.iqairKey.empty());const auto&r=index==0?g_environment.weather:g_environment.air;
         if(!enabled)continue;
-        WidgetItem item;item.type=index==0?WidgetType::Weather:WidgetType::Air;item.condition=r.icon;item.text=r.valid?std::to_wstring(r.value)+(index==0?L"°C":L""):L"—";item.dim=!r.valid||r.stale;items.push_back(item);tip+=L"\n"+i18n::Detail(r.detail)+(r.observed.empty()?L"":L"\n"+r.observed)+(r.stale?i18n::T(L" · сохранённое значение"):L"");
+        if(index==0){  // weather: hover-only, never on the strip
+            tip+=L"\n"+i18n::Detail(r.detail)+(r.observed.empty()?L"":L"\n"+r.observed)+(r.stale?i18n::T(L" · сохранённое значение"):L"");
+            if(r.valid){tip+=L"\n体感 "+(r.apparentC<=-999?L"—":std::to_wstring((int)std::lround(r.apparentC))+L"°")+L" · 湿度 "+(r.humidity>=0?std::to_wstring(r.humidity)+L"%":L"—")+L" · 风 "+(r.windKmh>=0?std::to_wstring((int)std::lround(r.windKmh))+L" km/h":L"—");}
+            continue;
+        }
+        WidgetItem item;item.type=WidgetType::Air;item.condition=r.icon;item.text=r.valid?std::to_wstring(r.value):L"—";item.dim=!r.valid||r.stale;items.push_back(item);tip+=L"\n"+i18n::Detail(r.detail)+(r.observed.empty()?L"":L"\n"+r.observed)+(r.stale?i18n::T(L" · сохранённое значение"):L"");
     }
     if(g_config.showDate){WidgetItem date;date.type=WidgetType::Date;date.text=today;items.push_back(date);tip+=L"\n"+date.text;}
     g_lastDate=today;UpdateDateTray();
