@@ -249,11 +249,13 @@ std::wstring IconSignature(int shown,bool charging,bool dim){return std::to_wstr
 
 HICON IconFor(int pct, bool charging, bool dim) {
     Rgb fg = Foreground();
-    Rgb bar = charging        ? Rgb{ 0, 170, 255 }
-            : pct <= LOW_BATTERY ? Rgb{ 232, 32, 48 }
-            : pct <= 30       ? Rgb{ 255, 150, 0 }
-                              : Rgb{ 30, 190, 90 };
-    Rgb text = (!charging && pct >= 0 && pct <= LOW_BATTERY) ? Rgb{ 240, 50, 60 } : fg;
+    Rgb green = g_lightTaskbar ? Rgb{ 25, 135, 84 } : Rgb{ 96, 200, 130 };
+    Rgb amber = g_lightTaskbar ? Rgb{ 190, 125, 20 } : Rgb{ 230, 175, 80 };
+    Rgb bar = charging ? Rgb{ 45, 105, 155 }
+            : pct >= 60 ? green
+            : pct >= 30 ? amber
+            : Rgb{ 232, 32, 48 };
+    Rgb text = charging ? Rgb{ 125, 175, 210 } : pct >= 60 ? green : pct >= 30 ? amber : Rgb{ 240, 50, 60 };
     if(g_config.taskbarColor!=CLR_INVALID){text=fg;bar=fg;}
     std::wstring t = pct < 0 ? L"?" : std::to_wstring(pct);
     return RenderIcon(t, pct, text, bar, dim);
@@ -325,6 +327,14 @@ void UpdatePlaceholder() {
     }
 }
 
+std::wstring WeatherTipLines() {
+    const auto& r = g_environment.weather;
+    if (!g_config.showWeather || !r.valid) return L"";
+    std::wstring t = L"\n" + i18n::Detail(r.detail) + (r.observed.empty() ? L"" : L"\n" + r.observed) + (r.stale ? i18n::T(L" · сохранённое значение") : L"");
+    t += L"\n体感 " + (r.apparentC <= -999 ? L"—" : std::to_wstring((int)std::lround(r.apparentC)) + L"°") + L" · 湿度 " + (r.humidity >= 0 ? std::to_wstring(r.humidity) + L"%" : L"—") + L" · 风 " + (r.windKmh >= 0 ? std::to_wstring((int)std::lround(r.windKmh)) + L" km/h" : L"—");
+    return t;
+}
+
 void ApplyEntry(TrayEntry& e) {
     const auto& s = e.st;
     bool visible = g_config.showBattery && s.connected && !g_useWidget && !IsHidden(s.key);
@@ -340,7 +350,7 @@ void ApplyEntry(TrayEntry& e) {
         e.icon = IconFor(shown, s.charging, dim);
         e.iconSig = sig;
     }
-    std::wstring tip = s.name + L"\n" + StatusText(e);
+    std::wstring tip = s.name + L"\n" + StatusText(e) + WeatherTipLines();
 
     const wchar_t* infoTitle = nullptr;
     std::wstring info,lowTitle;
@@ -397,8 +407,7 @@ void UpdateWidget() {
     for(int index=0;index<2;++index){bool enabled=index==0?g_config.showWeather:(g_config.showAir&&!g_config.iqairKey.empty());const auto&r=index==0?g_environment.weather:g_environment.air;
         if(!enabled)continue;
         if(index==0){  // weather: hover-only, never on the strip
-            tip+=L"\n"+i18n::Detail(r.detail)+(r.observed.empty()?L"":L"\n"+r.observed)+(r.stale?i18n::T(L" · сохранённое значение"):L"");
-            if(r.valid){tip+=L"\n体感 "+(r.apparentC<=-999?L"—":std::to_wstring((int)std::lround(r.apparentC))+L"°")+L" · 湿度 "+(r.humidity>=0?std::to_wstring(r.humidity)+L"%":L"—")+L" · 风 "+(r.windKmh>=0?std::to_wstring((int)std::lround(r.windKmh))+L" km/h":L"—");}
+            tip += WeatherTipLines();
             continue;
         }
         WidgetItem item;item.type=WidgetType::Air;item.condition=r.icon;item.text=r.valid?std::to_wstring(r.value):L"—";item.dim=!r.valid||r.stale;items.push_back(item);tip+=L"\n"+i18n::Detail(r.detail)+(r.observed.empty()?L"":L"\n"+r.observed)+(r.stale?i18n::T(L" · сохранённое значение"):L"");
