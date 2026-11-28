@@ -7,9 +7,11 @@
 ![Native C++](https://img.shields.io/badge/native-C%2B%2B17%20%2F%20Win32-334155)
 [![GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-2D8C5A)](LICENSE)
 
-[**Download installer**](https://github.com/unioneon/Wedgu/releases/download/v1.1.2/Wedgu-Setup-1.1.2.exe) · [**Portable ZIP**](https://github.com/unioneon/Wedgu/releases/download/v1.1.2/Wedgu-1.1.2-windows-x64-portable.zip) · [Release notes](https://github.com/unioneon/Wedgu/releases/tag/v1.1.2) · [Русский](docs/README.ru.md)
+[**Download installer**](https://github.com/unioneon/Wedgu/releases/download/v1.1.2/Wedgu-Setup-1.1.2.exe) · [**Portable ZIP**](https://github.com/unioneon/Wedgu/releases/download/v1.1.2/Wedgu-1.1.2-windows-x64-portable.zip) · [Release notes](https://github.com/unioneon/Wedgu/releases/tag/v1.1.2) · [Русский](docs/README.ru.md) · **English** · [简体中文](README.zh-CN.md)
 
 </div>
+
+> **This is a personal fork of Wedgu** with portable settings (`settings.ini` next to the exe — no registry, no `%LOCALAPPDATA%`), an i18n startup fix, Simplified-Chinese UI defaults and on-hardware verification for the **Razer Viper V3 Pro**. The full change list is in [CUSTOMIZATION.md](CUSTOMIZATION.md). Build from source with `build.bat` / `make`; upstream release binaries are unaffected. · **English** | [简体中文](README.zh-CN.md)
 
 **Wedgu puts wireless device batteries, weather, air quality and the date in a compact row beside your Windows clock.** Choose the taskbar or individual tray icons, then bring the same information to your lock-screen wallpaper.
 
@@ -107,6 +109,8 @@ AK980 support includes the known 33-byte SONiX receiver protocol and a separate 
 
 | Device | Connection | Verified behavior |
 |---|---|---|
+| **Razer Viper V3 Pro** | HyperPolling dongle `1532:00C0` / `1532:00C1` | Battery, charging and connection state verified by this fork on hardware; works via the stock Razer driver with no code changes. |
+| **iKF V11 Max** | 2.4 GHz dongle `0D8C:0334` (C-Media CM002X1) | **Battery is not exposed to the host by the firmware.** Confirmed by reverse-engineering the official vendor app (its battery path only targets CM108D-family chips and it flags this dongle "not CMedia's device"); no passive telemetry either. Documented in [CUSTOMIZATION.md](CUSTOMIZATION.md). |
 | **AJAZZ AK980 V2** | 2.4 GHz receiver | Battery reading confirmed by a user on the test build. |
 | **Lofree Flow Lite84** | 2.4 GHz receiver | Battery percentage, charging flag and voltage; response and checksum validation. |
 | **AJAZZ AK820 Pro** | Bluetooth | Windows battery reading, correct keyboard identity and duplicate suppression. |
