@@ -13,8 +13,9 @@ using nlohmann::json;
 std::wstring Wide(const std::string& s){if(s.empty())return {};int n=MultiByteToWideChar(CP_UTF8,MB_ERR_INVALID_CHARS,s.data(),(int)s.size(),nullptr,0);if(!n)return {};std::wstring v(n,0);MultiByteToWideChar(CP_UTF8,0,s.data(),(int)s.size(),v.data(),n);return v;}
 struct Handle {HINTERNET p;~Handle(){if(p)WinHttpCloseHandle(p);}};
 struct Response {DWORD status=0;std::string body;};
-Response Get(const wchar_t* host,const std::wstring& path,const std::wstring& bearer=L"") {
-    Response r;Handle session{WinHttpOpen(L"WirelessBattery/1.1-preview",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0)};
+Response GetVia(const wchar_t* proxy,const wchar_t* host,const std::wstring& path,const std::wstring& bearer) {
+    Response r;Handle session{proxy?WinHttpOpen(L"WirelessBattery/1.1-preview",WINHTTP_ACCESS_TYPE_NAMED_PROXY,proxy,WINHTTP_NO_PROXY_BYPASS,0)
+                        :WinHttpOpen(L"WirelessBattery/1.1-preview",WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,WINHTTP_NO_PROXY_NAME,WINHTTP_NO_PROXY_BYPASS,0)};
     if(!session.p)return r;
     WinHttpSetTimeouts(session.p,4000,4000,6000,6000);
     Handle connection{WinHttpConnect(session.p,host,INTERNET_DEFAULT_HTTPS_PORT,0)};if(!connection.p)return r;
@@ -24,6 +25,13 @@ Response Get(const wchar_t* host,const std::wstring& path,const std::wstring& be
     if(!WinHttpSendRequest(request.p,headers.c_str(),(DWORD)headers.size(),WINHTTP_NO_REQUEST_DATA,0,0,0)||!WinHttpReceiveResponse(request.p,nullptr))return r;
     DWORD size=sizeof(r.status);WinHttpQueryHeaders(request.p,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,nullptr,&r.status,&size,nullptr);
     for(;;){DWORD available=0;if(!WinHttpQueryDataAvailable(request.p,&available)){r.status=0;break;}if(!available)break;if(r.body.size()+available>2*1024*1024){r.status=0;break;}size_t offset=r.body.size();r.body.resize(offset+available);DWORD read=0;if(!WinHttpReadData(request.p,r.body.data()+offset,available,&read)){r.status=0;break;}r.body.resize(offset+read);if(!read)break;}
+    return r;
+}
+// Direct first; when the transport itself fails (timeout / connection closed, status 0)
+// retry once through a local sing-box HTTP inbound, if one is listening.
+Response Get(const wchar_t* host,const std::wstring& path,const std::wstring& bearer=L"") {
+    Response r=GetVia(nullptr,host,path,bearer);
+    if(r.status==0)r=GetVia(L"127.0.0.1:10808",host,path,bearer);
     return r;
 }
 std::wstring Encode(const std::wstring&s){int n=WideCharToMultiByte(CP_UTF8,0,s.data(),(int)s.size(),nullptr,0,nullptr,nullptr);std::string u(n,0);WideCharToMultiByte(CP_UTF8,0,s.data(),(int)s.size(),u.data(),n,nullptr,nullptr);std::wstring out;const wchar_t* hex=L"0123456789ABCDEF";for(unsigned char c:u){if((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='-'||c=='.'||c=='_'||c=='~')out+=(wchar_t)c;else{out+=L'%';out+=hex[c>>4];out+=hex[c&15];}}return out;}
