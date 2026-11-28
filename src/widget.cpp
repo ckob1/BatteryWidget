@@ -250,9 +250,9 @@ std::vector<Piece> Layout(int& width,const std::vector<WidgetItem>& items,int dp
         if(it.type==WidgetType::Date){out.push_back({RenderMask(it.text,text),fg,a,i+1<items.size()?px(14):0});continue;}
         bool batteryLike = it.type==WidgetType::Battery;
         Rgb tc = fg;
-        if (batteryLike && it.percent >= 0 && !it.charging && color==CLR_INVALID)
+        if (batteryLike && it.percent >= 0 && !it.charging)
             tc = it.percent >= 60 ? green : it.percent >= 30 ? amber : red;   // level colour
-        if (batteryLike && it.charging && color==CLR_INVALID) tc = charge;
+        if (batteryLike && it.charging) tc = charge;
         if (!batteryLike && it.low) tc = red;
         if (!batteryLike || g_batteryIcon) {  // battery shows the number only by default
             Mask icon = it.type==WidgetType::Air ? RenderAir(it.condition,px(18)) :

@@ -411,7 +411,7 @@ void UpdateWidget() {
     lockscreen::Update(g_config,items);
 }
 
-void UpdateEnvironmentTray(){for(int i=0;i<2;++i){bool visible=!g_useWidget&&(i==0?g_config.showWeather:(g_config.showAir&&!g_config.iqairKey.empty()));UINT uid=2+i;if(!visible){if(g_environmentAdded[i])TrayDelete(uid);g_environmentAdded[i]=false;continue;}const auto&r=i==0?g_environment.weather:g_environment.air;if(g_environmentIcons[i])DestroyIcon(g_environmentIcons[i]);g_environmentIcons[i]=RenderIcon(r.valid?std::to_wstring(r.value)+(i==0?L"°":L""):L"?",-1,Foreground(),Foreground(),!r.valid||r.stale);TrayCall(g_environmentAdded[i]?NIM_MODIFY:NIM_ADD,uid,g_environmentIcons[i],i18n::Detail(r.detail)+L"\n"+(r.valid?std::to_wstring(r.value)+(i==0?L"°C":L" US AQI"):i18n::T(L"Нет данных"))+L"\n"+r.observed);g_environmentAdded[i]=true;}}
+void UpdateEnvironmentTray(){for(int i=0;i<2;++i){bool visible=!g_useWidget&&i>0&&(i==0?g_config.showWeather:(g_config.showAir&&!g_config.iqairKey.empty()));UINT uid=2+i;if(!visible){if(g_environmentAdded[i])TrayDelete(uid);g_environmentAdded[i]=false;continue;}const auto&r=i==0?g_environment.weather:g_environment.air;if(g_environmentIcons[i])DestroyIcon(g_environmentIcons[i]);g_environmentIcons[i]=RenderIcon(r.valid?std::to_wstring(r.value)+(i==0?L"°":L""):L"?",-1,Foreground(),Foreground(),!r.valid||r.stale);TrayCall(g_environmentAdded[i]?NIM_MODIFY:NIM_ADD,uid,g_environmentIcons[i],i18n::Detail(r.detail)+L"\n"+(r.valid?std::to_wstring(r.value)+(i==0?L"°C":L" US AQI"):i18n::T(L"Нет данных"))+L"\n"+r.observed);g_environmentAdded[i]=true;}}
 
 void OnResults(std::vector<DeviceStatus>& results) {
     std::map<std::wstring, bool> seen;
