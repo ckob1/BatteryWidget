@@ -44,7 +44,7 @@
   "Получить API-ключ AccuWeather ↗": "Get an AccuWeather API key ↗",
   "Open-Meteo · без ключа": "Open-Meteo · no key",
   "AccuWeather · API-ключ": "AccuWeather · API key",
-  "Без регистрации и ключа. Обновление раз в час.\nИсточник: Open-Meteo · CC BY 4.0": "No account or key needed. Updates hourly.\nSource: Open-Meteo · CC BY 4.0",
+  "Без регистрации и ключа. Обновление раз в час.\nИсточник: Open-Meteo · CC BY 4.0": "No registration or key. Hourly refresh.\nSource: Open-Meteo · CC BY 4.0",
   "Ключи зашифрованы Windows и остаются на этом компьютере.": "Keys are encrypted by Windows and stay on this computer.",
   "Закрыть": "Close",
   "Применить": "Apply",
@@ -149,5 +149,11 @@
   "Low": "Low",
   "Critical": "Critical",
   "Empty": "Empty",
-  "Medium": "Medium"
+  "Medium": "Medium",
+  "5 мин": "5 min",
+  "IQAir обновляется раз в 15 минут.": "IQAir refreshes every 15 minutes.",
+  "\nПогода: ": "\nWeather: ",
+  "Интервал батареи должен быть от 30 секунд до 1 часа.": "Battery interval must be 30 seconds to 1 hour.",
+  "Интервал погоды": "Weather refresh",
+  "Интервал погоды должен быть от 5 минут до 3 часов.": "Weather interval must be 5 minutes to 3 hours."
 }
