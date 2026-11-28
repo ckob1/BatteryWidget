@@ -543,7 +543,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case settingsui::LanguageChanged:g_config.language=settings::Load().language;RedrawAll();UpdateWidget();UpdateEnvironmentTray();UpdatePlaceholder();SetEvent(g_environmentEvt);return 0;
         case settingsui::DateChanged:g_config.showDate=wp!=0;UpdateWidget();UpdatePlaceholder();return 0;
         case settingsui::ColorsChanged:ApplyColors((COLORREF)wp);return 0;
-        case WM_SETTINGS:g_config=settings::Load();i18n::Configure(g_config.language);g_pollInterval=g_config.batteryMinutes*60000u;ApplyColors(g_config.taskbarColor);SetEvent(g_refreshEvt);SetEvent(g_environmentEvt);return 0;
+        case WM_SETTINGS:g_config=settings::Load();i18n::Configure(g_config.language);g_pollInterval=g_config.batterySeconds*1000u;ApplyColors(g_config.taskbarColor);SetEvent(g_refreshEvt);SetEvent(g_environmentEvt);return 0;
         case WM_ENV:{auto* result=(environment::Snapshot*)lp;g_environment=*result;delete result;UpdateEnvironmentTray();UpdateWidget();UpdatePlaceholder();return 0;}
         case WM_LOCK:{auto* result=(std::wstring*)lp;g_lockStatus=*result;delete result;settingsui::Update(g_displayItems,ProviderStatus());return 0;}
         case WM_RESULTS: {
@@ -654,7 +654,7 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     HANDLE mutex = CreateMutexW(nullptr, TRUE, L"Local\\WirelessBatteryTray");
     if (GetLastError() == ERROR_ALREADY_EXISTS){if(cmdLine&&wcsstr(cmdLine,L"--settings"))PostMessageW(FindWindowW(L"WirelessBatteryWnd",nullptr),WM_OPEN_SETTINGS,0,0);CloseHandle(mutex);return 0;}
     Gdiplus::GdiplusStartupInput graphicsInput;ULONG_PTR graphicsToken=0;Gdiplus::GdiplusStartup(&graphicsToken,&graphicsInput,nullptr);
-    g_config=settings::Load();g_pollInterval=g_config.batteryMinutes*60000u;
+    g_config=settings::Load();g_pollInterval=g_config.batterySeconds*1000u;
     i18n::Configure(g_config.language);  // load the UI language at startup, not only after opening settings
 
     g_lightTaskbar = ReadLightTaskbar();

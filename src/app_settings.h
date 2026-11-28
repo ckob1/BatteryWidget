@@ -4,7 +4,7 @@
 
 struct AppSettings {
     std::wstring language=L"system";
-    int batteryMinutes=1;
+    int batterySeconds=60;  // battery polling interval, 30..3600 s
     int weatherSource=0; // 0 = Open-Meteo, 1 = optional AccuWeather
     bool showBattery=true,showWeather=false,showAir=false;
     bool showDate=false;
