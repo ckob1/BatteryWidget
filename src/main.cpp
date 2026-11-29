@@ -256,7 +256,6 @@ HICON IconFor(int pct, bool charging, bool dim) {
             : pct >= 30 ? amber
             : Rgb{ 232, 32, 48 };
     Rgb text = charging ? Rgb{ 125, 175, 210 } : pct >= 60 ? green : pct >= 30 ? amber : Rgb{ 240, 50, 60 };
-    if(g_config.taskbarColor!=CLR_INVALID){text=fg;bar=fg;}
     std::wstring t = pct < 0 ? L"?" : std::to_wstring(pct);
     return RenderIcon(t, pct, text, bar, dim);
 }

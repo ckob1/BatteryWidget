@@ -236,7 +236,6 @@ std::vector<Piece> Layout(int& width,const std::vector<WidgetItem>& items,int dp
     Rgb charge = light ? Rgb{ 45, 105, 155 } : Rgb{ 125, 175, 210 };
     Rgb green = light ? Rgb{ 25, 135, 84 } : Rgb{ 96, 200, 130 };
     Rgb amber = light ? Rgb{ 190, 125, 20 } : Rgb{ 230, 175, 80 };
-    if(color!=CLR_INVALID){red=fg;charge=fg;green=fg;amber=fg;}
     HFONT icons = MakeFont(px(16), FW_NORMAL, L"Segoe Fluent Icons", L"Segoe MDL2 Assets");
     HFONT bolt = MakeFont(px(11), FW_NORMAL, L"Segoe Fluent Icons", L"Segoe MDL2 Assets");
     HFONT text = typography::Font(px(13));
