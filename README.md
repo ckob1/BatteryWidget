@@ -11,7 +11,7 @@
 
 </div>
 
-> **This is a personal fork of Wedgu** with portable settings (`settings.ini` next to the exe — no registry, no `%LOCALAPPDATA%`), an i18n startup fix, Simplified-Chinese UI defaults and on-hardware verification for the **Razer Viper V3 Pro**. The full change list is in [CUSTOMIZATION.md](CUSTOMIZATION.md). Build from source with `build.bat` / `make`; upstream release binaries are unaffected. · **English** | [简体中文](README.zh-CN.md)
+> **This is a personal fork of Wedgu** with portable settings (`settings.ini` next to the exe — no registry, no `%LOCALAPPDATA%`), an i18n startup fix, Simplified-Chinese UI defaults, number-only battery icons with level colours, weather and keyless air quality in the hover tooltip, and on-hardware verification for the **Razer Viper V3 Pro**. The full change list is in [CUSTOMIZATION.md](CUSTOMIZATION.md). Build from source with `build.bat` / `make`; upstream release binaries are unaffected. · **English** | [简体中文](README.zh-CN.md)
 
 **Wedgu puts wireless device batteries, weather, air quality and the date in a compact row beside your Windows clock.** Choose the taskbar or individual tray icons, then bring the same information to your lock-screen wallpaper.
 
@@ -23,7 +23,7 @@ Built as a small native Windows application, with outline icons, a live appearan
 |---|---|
 | **Device batteries** | Mouse, keyboard, headset and controller readings, with battery polling adjustable from **1 to 60 minutes**. |
 | **Weather** | **Open-Meteo without an API key**, refreshed hourly. Optional AccuWeather support with your own key and eligible plan. |
-| **Air quality** | **IQAir US AQI** with custom outline status icons, refreshed every 15 minutes. Hidden entirely when no key is configured. |
+| **Air quality** | **Open-Meteo air quality without a key** (CAMS model): China's HJ 633 AQI in the Simplified-Chinese UI, US AQI elsewhere, refreshed every 30 minutes. Add an IQAir key for station readings every 15 minutes. |
 | **Lock screen** | Optional wallpaper widgets, **50–200% size control**, live preview and restoration of the original background when disabled. |
 | **Appearance** | One shared color for taskbar, tray and lock screen. Six presets, custom HEX colors and a screen eyedropper. |
 | **Location & date** | Search for a city or detect your location through Windows. Optional system date in **DD.MM.YYYY** format, off by default. |
@@ -65,7 +65,7 @@ Built as a small native Windows application, with outline icons, a live appearan
 
 1. Download the [installer](https://github.com/unioneon/Wedgu/releases/download/v1.1.2/Wedgu-Setup-1.1.2.exe), or extract the complete [portable ZIP](https://github.com/unioneon/Wedgu/releases/download/v1.1.2/Wedgu-1.1.2-windows-x64-portable.zip) and run `Wedgu.exe`.
 2. Right-click a widget or tray icon and open **Settings**. In **City & services**, search for your city or choose Windows location.
-3. Open-Meteo weather works without a key. For air quality, add your own [IQAir API key](https://dashboard.iqair.com/personal/api-keys).
+3. Open-Meteo weather **and air quality** work without a key. Optionally add your own [IQAir API key](https://dashboard.iqair.com/personal/api-keys) for station-based readings.
 4. Choose the widgets, color and battery interval you want. Enable lock-screen display if desired, then click **Apply**.
 
 **Auto color:** system foreground on the taskbar/tray, white on the lock screen. A custom color applies to all three. Date and color changes take effect immediately; other settings use Apply.
@@ -121,9 +121,9 @@ AK980 support includes the known 33-byte SONiX receiver protocol and a separate 
 
 **AJAZZ limitation:** the tested `0C45:FDFD` receiver does not supply a usable numeric percentage. The tested USB unit returns an `FF` marker, displayed as `USB`, not an invented 100%. Use Bluetooth for a percentage on that unit; other firmware revisions are unverified. Sleeping Lofree devices may need a keypress and refresh.
 
-Windows policies may restrict location access and lock-screen wallpaper changes. The custom AQI icons change at **0–50 / 51–70 / 71+**; these are visual cues, not official IQAir health categories.
+Windows policies may restrict location access and lock-screen wallpaper changes. The custom AQI icons change at **0–50 / 51–70 / 71+** (**0–50 / 51–100 / 101+** on China's scale); these are visual cues, not official health categories.
 
-Open-Meteo's free public endpoint is intended for non-commercial use. Commercial deployments must follow the provider's current terms and use a suitable plan. IQAir and optional AccuWeather access depend on the user's credentials, plan and provider limits. Weather attribution: **Open-Meteo, CC BY 4.0**. City search: **GeoNames / Open-Meteo**.
+Open-Meteo's free public endpoint is intended for non-commercial use. Commercial deployments must follow the provider's current terms and use a suitable plan. IQAir and optional AccuWeather access depend on the user's credentials, plan and provider limits. Weather and air-quality attribution: **Open-Meteo / CAMS, CC BY 4.0**. City search: **GeoNames / Open-Meteo**.
 
 ## Need support for your device?
 

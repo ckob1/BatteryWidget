@@ -56,7 +56,7 @@ std::atomic<DWORD> g_pollInterval{POLL_INTERVAL_MS};
 HANDLE g_environmentWorker=nullptr,g_environmentEvt=nullptr;
 HICON g_environmentIcons[2]{};bool g_environmentAdded[2]{};
 HICON g_dateIcon=nullptr;bool g_dateAdded=false;std::wstring g_lastDate;
-std::wstring ProviderStatus(){return L"IQAir: "+(g_environment.air.valid?std::to_wstring(g_environment.air.value)+L" · ":L"")+g_environment.air.detail+L"\nПогода: "+g_environment.weather.detail+L"\n"+g_lockStatus;}
+std::wstring ProviderStatus(){return i18n::T(L"Air quality")+L": "+(g_environment.air.valid?L"AQI "+std::to_wstring(g_environment.air.value)+L" · ":L"")+g_environment.air.detail+L"\nПогода: "+g_environment.weather.detail+L"\n"+g_lockStatus;}
 bool g_wantWidget = true;  // user's choice: taskbar widget (default) or tray icons
 bool g_useWidget = false;  // what is actually shown right now
 
@@ -248,7 +248,7 @@ Rgb Foreground() {COLORREF color=appearance::TaskbarColor(g_lightTaskbar,g_confi
 std::wstring IconSignature(int shown,bool charging,bool dim){return std::to_wstring(shown)+(charging?L"c":L"")+(dim?L"d":L"")+(g_lightTaskbar?L"l":L"k")+L":"+std::to_wstring(g_config.taskbarColor);}
 
 HICON IconFor(int pct, bool charging, bool dim) {
-    Rgb fg = Foreground();
+    // Level colours carry the meaning; a custom taskbar colour no longer overrides them.
     Rgb green = g_lightTaskbar ? Rgb{ 25, 135, 84 } : Rgb{ 96, 200, 130 };
     Rgb amber = g_lightTaskbar ? Rgb{ 190, 125, 20 } : Rgb{ 230, 175, 80 };
     Rgb bar = charging ? Rgb{ 45, 105, 155 }
@@ -326,12 +326,38 @@ void UpdatePlaceholder() {
     }
 }
 
-std::wstring WeatherTipLines() {
-    const auto& r = g_environment.weather;
-    if (!g_config.showWeather || !r.valid) return L"";
-    std::wstring t = L"\n" + i18n::Detail(r.detail) + (r.observed.empty() ? L"" : L"\n" + r.observed) + (r.stale ? i18n::T(L" · сохранённое значение") : L"");
-    t += L"\n体感 " + (r.apparentC <= -999 ? L"—" : std::to_wstring((int)std::lround(r.apparentC)) + L"°") + L" · 湿度 " + (r.humidity >= 0 ? std::to_wstring(r.humidity) + L"%" : L"—") + L" · 风 " + (r.windKmh >= 0 ? std::to_wstring((int)std::lround(r.windKmh)) + L" km/h" : L"—");
-    return t;
+// Weather and air quality are hover-only: they ride on every battery tooltip and never get an
+// icon of their own. A tray tooltip holds at most 127 characters, so each feed gets one compact
+// line and the optional parts (PM2.5, the data credit) are added only while the whole text fits.
+// `used` is what the caller has already written: the device name and its battery line.
+constexpr size_t kTipLimit = 127;
+
+std::wstring TipLines(size_t used) {
+    const auto& w = g_environment.weather;
+    const auto& a = g_environment.air;
+    std::wstring text, credit, pm;
+    size_t airEnd = 0;
+    if (g_config.showWeather && w.valid) {
+        std::wstring line = i18n::T(w.detail.substr(0, w.detail.find(L" · "))) + L" " + std::to_wstring(w.value) + L"°";
+        if (w.apparentC > -999) line += L" · " + i18n::T(L"Feels like") + L" " + std::to_wstring((int)std::lround(w.apparentC)) + L"°";
+        if (w.humidity >= 0) line += L" · " + i18n::T(L"Humidity") + L" " + std::to_wstring(w.humidity) + L"%";
+        if (w.windKmh >= 0) line += L" · " + i18n::T(L"Wind") + L" " + std::to_wstring((int)std::lround(w.windKmh)) + L" km/h";
+        if (w.stale) line += i18n::T(L" · сохранённое значение");
+        text += L"\n" + line;
+        credit = w.credit;
+    }
+    if (g_config.showAir && a.valid) {
+        std::wstring line = L"AQI " + std::to_wstring(a.value) + L" · " + i18n::T(a.category);
+        if (a.stale) line += i18n::T(L" · сохранённое значение");
+        text += L"\n" + line;
+        airEnd = text.size();
+        if (a.pm25 >= 0) pm = L" · PM2.5 " + std::to_wstring(a.pm25);
+        if (!a.credit.empty() && credit != a.credit) credit = credit.empty() ? a.credit : credit + L" · " + a.credit;
+    }
+    if (text.empty()) return text;
+    if (!pm.empty() && used + text.size() + pm.size() <= kTipLimit) text.insert(airEnd, pm);
+    if (!credit.empty() && used + text.size() + 1 + credit.size() <= kTipLimit) text += L"\n" + credit;
+    return text;
 }
 
 void ApplyEntry(TrayEntry& e) {
@@ -349,7 +375,8 @@ void ApplyEntry(TrayEntry& e) {
         e.icon = IconFor(shown, s.charging, dim);
         e.iconSig = sig;
     }
-    std::wstring tip = s.name + L"\n" + StatusText(e) + WeatherTipLines();
+    std::wstring head = s.name + L"\n" + StatusText(e);
+    std::wstring tip = head + TipLines(head.size());
 
     const wchar_t* infoTitle = nullptr;
     std::wstring info,lowTitle;
@@ -403,13 +430,14 @@ void UpdateWidget() {
         tip += e->st.name + L": " + StatusText(*e);
     }
     if (tip.empty()) tip = L"Wedgu: "+i18n::T(L"No devices with battery info found");
-    for(int index=0;index<2;++index){bool enabled=index==0?g_config.showWeather:(g_config.showAir&&!g_config.iqairKey.empty());const auto&r=index==0?g_environment.weather:g_environment.air;
-        if(!enabled)continue;
-        if(index==0){  // weather: hover-only, never on the strip
-            tip += WeatherTipLines();
-            continue;
-        }
-        WidgetItem item;item.type=WidgetType::Air;item.condition=r.icon;item.text=r.valid?std::to_wstring(r.value):L"—";item.dim=!r.valid||r.stale;items.push_back(item);tip+=L"\n"+i18n::Detail(r.detail)+(r.observed.empty()?L"":L"\n"+r.observed)+(r.stale?i18n::T(L" · сохранённое значение"):L"");
+    // Weather and air quality live in the hover text only (see TipLines); the strip still carries
+    // the AQI face when the air quality widget is enabled.
+    tip += TipLines(tip.size());
+    if (g_config.showAir) {
+        const auto& r = g_environment.air;
+        WidgetItem item; item.type = WidgetType::Air; item.condition = r.icon; item.text = r.valid ? std::to_wstring(r.value) : L"—";
+        item.dim = !r.valid || r.stale;
+        items.push_back(item);
     }
     if(g_config.showDate){WidgetItem date;date.type=WidgetType::Date;date.text=today;items.push_back(date);tip+=L"\n"+date.text;}
     g_lastDate=today;UpdateDateTray();
@@ -419,7 +447,15 @@ void UpdateWidget() {
     lockscreen::Update(g_config,items);
 }
 
-void UpdateEnvironmentTray(){for(int i=0;i<2;++i){bool visible=!g_useWidget&&i>0&&(i==0?g_config.showWeather:(g_config.showAir&&!g_config.iqairKey.empty()));UINT uid=2+i;if(!visible){if(g_environmentAdded[i])TrayDelete(uid);g_environmentAdded[i]=false;continue;}const auto&r=i==0?g_environment.weather:g_environment.air;if(g_environmentIcons[i])DestroyIcon(g_environmentIcons[i]);g_environmentIcons[i]=RenderIcon(r.valid?std::to_wstring(r.value)+(i==0?L"°":L""):L"?",-1,Foreground(),Foreground(),!r.valid||r.stale);TrayCall(g_environmentAdded[i]?NIM_MODIFY:NIM_ADD,uid,g_environmentIcons[i],i18n::Detail(r.detail)+L"\n"+(r.valid?std::to_wstring(r.value)+(i==0?L"°C":L" US AQI"):i18n::T(L"Нет данных"))+L"\n"+r.observed);g_environmentAdded[i]=true;}}
+// Weather and air quality are hover-only (see TipLines), so they never own a tray icon; this
+// only removes icons left over from an older settings state.
+void UpdateEnvironmentTray() {
+    for (int i = 0; i < 2; ++i) {
+        if (g_environmentAdded[i]) TrayDelete(2 + (UINT)i);
+        g_environmentAdded[i] = false;
+        if (g_environmentIcons[i]) { DestroyIcon(g_environmentIcons[i]); g_environmentIcons[i] = nullptr; }
+    }
+}
 
 void OnResults(std::vector<DeviceStatus>& results) {
     std::map<std::wstring, bool> seen;
@@ -557,7 +593,7 @@ LRESULT CALLBACK WndProc(HWND h, UINT msg, WPARAM wp, LPARAM lp) {
         case settingsui::DateChanged:g_config.showDate=wp!=0;UpdateWidget();UpdatePlaceholder();return 0;
         case settingsui::ColorsChanged:ApplyColors((COLORREF)wp);return 0;
         case WM_SETTINGS:g_config=settings::Load();i18n::Configure(g_config.language);g_pollInterval=g_config.batterySeconds*1000u;ApplyColors(g_config.taskbarColor);SetEvent(g_refreshEvt);SetEvent(g_environmentEvt);return 0;
-        case WM_ENV:{auto* result=(environment::Snapshot*)lp;g_environment=*result;delete result;UpdateEnvironmentTray();UpdateWidget();UpdatePlaceholder();return 0;}
+        case WM_ENV:{auto* result=(environment::Snapshot*)lp;g_environment=*result;delete result;UpdateEnvironmentTray();UpdateWidget();for(auto& [k,e]:g_entries)ApplyEntry(e);UpdatePlaceholder();return 0;}  // tray tooltips carry the weather, so refresh them as soon as it arrives
         case WM_LOCK:{auto* result=(std::wstring*)lp;g_lockStatus=*result;delete result;settingsui::Update(g_displayItems,ProviderStatus());return 0;}
         case WM_RESULTS: {
             auto* v = reinterpret_cast<std::vector<DeviceStatus>*>(lp);
